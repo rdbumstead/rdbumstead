@@ -80,7 +80,7 @@ Outside of client delivery, I build governance infrastructure for Salesforce dev
 * **Governed AI:** cover letters come from an Agentforce Prompt Builder template grounded on portfolio records. If Agentforce fails, the same dispatch falls back to Gemini and then to a local template built from the records. The page shows which provider wrote each letter.
 * **Executable governance:** CI publishes a platform event for every production deploy and heartbeat, and the Delivery page checklist ticks only from that evidence.
 * **Observability and resilience:** the Glass Box footer shows live governor limits, daily org quotas and circuit breaker states. A "Simulate an outage" switch shows the cached fallback a visitor would get.
-* **Delivery pipeline:** every pull request runs a full scratch org deploy, every local test, a 90% coverage gate and a check only validation against production. Merges ship as delta deploys. After every production deploy, and every 6 hours, a site build publishes the static pages and smoke tests them in Chromium and WebKit, and a read only smoke test checks the live site once a day.
+* **Delivery pipeline:** every pull request runs a full scratch org deploy, every local test, a 90% coverage gate and a check only validation against production. Merges ship as delta deploys through [GlassOps](https://github.com/glassops-platform/glassops), each under a signed PERMIT. After every production deploy, and every 6 hours, a site build publishes the static pages and smoke tests them in Chromium and WebKit, and a read only smoke test checks the live site once a day.
 
 ```mermaid
 graph LR
@@ -129,26 +129,20 @@ graph LR
 
 #### [GlassOps](https://github.com/glassops-platform/glassops)
 
-[![Status](https://img.shields.io/badge/Status-Rebuilding_as_a_CLI-FB8C00)](https://github.com/glassops-platform/glassops) [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](https://github.com/glassops-platform/glassops/blob/main/LICENSE)
+[![Release](https://img.shields.io/github/v/release/glassops-platform/glassops)](https://github.com/glassops-platform/glassops/releases) [![CLI Build & Test](https://github.com/glassops-platform/glassops/actions/workflows/cli.yml/badge.svg?branch=main)](https://github.com/glassops-platform/glassops/actions/workflows/cli.yml) [![CLI End-to-End](https://github.com/glassops-platform/glassops/actions/workflows/cli-e2e.yml/badge.svg?branch=main)](https://github.com/glassops-platform/glassops/actions/workflows/cli-e2e.yml) [![E2E Nightly](https://github.com/glassops-platform/glassops/actions/workflows/e2e-nightly.yml/badge.svg)](https://github.com/glassops-platform/glassops/actions/workflows/e2e-nightly.yml) [![License Scan](https://github.com/glassops-platform/glassops/actions/workflows/license-scan.yml/badge.svg?branch=main)](https://github.com/glassops-platform/glassops/actions/workflows/license-scan.yml) [![Docs](https://img.shields.io/badge/Docs-glassops--platform.github.io-0176D3)](https://glassops-platform.github.io/glassops/) [![License](https://img.shields.io/badge/License-Apache_2.0-blue)](https://github.com/glassops-platform/glassops/blob/main/LICENSE)
 
-> *Governance-first Salesforce DevOps, being rebuilt as a CI-agnostic command line tool. Early work, with nothing released yet.*
+> *A CI-agnostic Go CLI that is the CI/CD layer for Salesforce delivery. No production deploy runs without a signed PERMIT that binds the commit, the plan and the validation behind it.*
 
-* **Where it's going:** one CLI that acts as the CI/CD layer for Salesforce delivery, keeping policy enforcement separate from the tools that run the deploy.
-* **What runs today:** a Go runtime packaged as a Docker container action. It checks configured freeze windows, can run static analysis, authenticates to an org with the JWT flow, and writes a permit and a deployment contract for the deploy step that follows.
-* **History:** the first TypeScript runtime is [archived](https://github.com/glassops-platform/glassops-runtime), and its ideas carry into the rebuild.
+* **In production:** deploys the portfolio's production org on every merge since November 2026: plan, validate, gate, quick deploy, verify, then a full test run.
+* **What the gate checks:** an org Id guard, deploy windows and blackouts, separation of duties, coverage, and a passed validation bound to the same plan. PERMITs are signed with HMAC or Sigstore keyless, with optional Rego rules.
+* **Beyond deploys:** project scripts run logged in to an org under the PERMIT, and their token is revoked when they end. Operations (v1.3) govern scheduled jobs that aren't deploys.
+* **Runs anywhere:** one binary or container image, with reusable GitHub workflows and examples for other CI systems. Every release ships a license scan and a software bill of materials.
 
 #### [Setup Salesforce CLI Action](https://github.com/rdbumstead/setup-salesforce-action)
-[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Setup%20Salesforce%20CLI-blue.svg)](https://github.com/marketplace/actions/setup-salesforce-cli)
-[![GitHub release](https://img.shields.io/github/v/release/rdbumstead/setup-salesforce-action)](https://github.com/rdbumstead/setup-salesforce-action/releases)
-[![Critical Tests](https://github.com/rdbumstead/setup-salesforce-action/actions/workflows/test-critical.yml/badge.svg)](https://github.com/rdbumstead/setup-salesforce-action/actions/workflows/test-critical.yml)
-[![Plugin Tests](https://github.com/rdbumstead/setup-salesforce-action/actions/workflows/test-plugins.yml/badge.svg)](https://github.com/rdbumstead/setup-salesforce-action/actions/workflows/test-plugins.yml)
-[![Authentication Tests](https://github.com/rdbumstead/setup-salesforce-action/actions/workflows/test-auth.yml/badge.svg)](https://github.com/rdbumstead/setup-salesforce-action/actions/workflows/test-auth.yml)
-[![Cross Platform Tests](https://github.com/rdbumstead/setup-salesforce-action/actions/workflows/test-cross-platform.yml/badge.svg)](https://github.com/rdbumstead/setup-salesforce-action/actions/workflows/test-cross-platform.yml) [![Invariants Tests](https://github.com/rdbumstead/setup-salesforce-action/actions/workflows/test-invariants.yml/badge.svg)](https://github.com/rdbumstead/setup-salesforce-action/actions/workflows/test-invariants.yml)
 
-> *A GitHub Action on the Marketplace that sets up the Salesforce CLI for CI/CD pipelines.*
+[![GitHub Marketplace](https://img.shields.io/badge/Marketplace-Setup%20Salesforce%20CLI-blue.svg)](https://github.com/marketplace/actions/setup-salesforce-cli) [![GitHub release](https://img.shields.io/github/v/release/rdbumstead/setup-salesforce-action)](https://github.com/rdbumstead/setup-salesforce-action/releases) [![Critical Tests](https://github.com/rdbumstead/setup-salesforce-action/actions/workflows/test-critical.yml/badge.svg)](https://github.com/rdbumstead/setup-salesforce-action/actions/workflows/test-critical.yml)
 
-* **Version pinned:** installs the exact CLI version a pipeline asks for, authenticates with JWT and installs the plugins it needs.
-* **Cached:** setup takes about 20 to 60 seconds from cache, against 1.5 to 3 minutes cold.
+> *A Marketplace action that installs a pinned Salesforce CLI, authenticates with JWT and adds the plugins a pipeline needs, cached in about 20 to 60 seconds. The portfolio's workflows use it for every Salesforce CLI step outside GlassOps.*
 
 #### ["Resume as Code" CI/CD Pipeline](https://github.com/rdbumstead/resume-as-code)
 [![Build Status](https://github.com/rdbumstead/resume-as-code/actions/workflows/resume-pipeline.yml/badge.svg)](https://github.com/rdbumstead/resume-as-code)
